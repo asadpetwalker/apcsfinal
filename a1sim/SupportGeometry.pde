@@ -1,5 +1,6 @@
 class SupportGeometry {
 
+  // ── tuneable constants ────────────────────────────────────
   static final int   GRID_RES      = 60;
   static final float LAYER_HEIGHT  = 0.05;
   static final float OVERHANG_PAD  = 1;
@@ -11,20 +12,23 @@ class SupportGeometry {
     "-X  (left)",   "+X  (right)",
     "-Z  (front)",  "+Z  (back)"
   };
+
   final int[][] ORIENT = {
     {1,  1},
     {1, -1},
     {0,  1},
     {0, -1},
     {2,  1},
-    {2, -1} 
+    {2, -1}
   };
+
   int orientIndex = 0;
 
   private ArrayList<Triangle> tris;
   private float[] bounds;
 
   private ArrayList<float[]> pillars = new ArrayList<float[]>();
+
   private float minX, maxX, minY, maxY, minZ, maxZ;
 
   SupportGeometry(ArrayList<Triangle> triangles, float[] modelBounds) {
@@ -44,6 +48,7 @@ class SupportGeometry {
 
   void generate() {
     pillars.clear();
+
     int   axis = ORIENT[orientIndex][0];
     int   dir  = ORIENT[orientIndex][1];
 
@@ -53,6 +58,7 @@ class SupportGeometry {
 
     int ca = (axis == 0) ? 1 : 0;
     int cb = (axis == 2) ? 1 : 2;
+
     float caMin = axisMin(ca), caMax = axisMax(ca), caSpan = caMax - caMin;
     float cbMin = axisMin(cb), cbMax = axisMax(cb), cbSpan = cbMax - cbMin;
     float cellA = caSpan / GRID_RES;
@@ -63,6 +69,7 @@ class SupportGeometry {
     boolean[][] prevGrid   = new boolean[GRID_RES][GRID_RES];
     float[][]   overhangAt = new float[GRID_RES][GRID_RES];
     for (float[] row : overhangAt) java.util.Arrays.fill(row, Float.NaN);
+
     for (int li = 0; li <= numLayers; li++) {
       float t;
       if (dir == 1) {
@@ -73,9 +80,11 @@ class SupportGeometry {
 
       float sLo = sliceMin + t * sliceSpan;
       float sHi = sliceMin + (t + LAYER_HEIGHT) * sliceSpan;
+
       boolean[][] grid = rasteriseLayer(axis, ca, cb,
                                         caMin, caSpan, cbMin, cbSpan,
                                         sLo, sHi);
+
       for (int ga = 0; ga < GRID_RES; ga++) {
         for (int gb = 0; gb < GRID_RES; gb++) {
           if (grid[ga][gb] && !prevGrid[ga][gb]) {
@@ -97,6 +106,7 @@ class SupportGeometry {
     }
 
     float floorCoord = (dir == 1) ? sliceMin : sliceMax;
+
     for (int ga = 0; ga < GRID_RES; ga++) {
       for (int gb = 0; gb < GRID_RES; gb++) {
         if (!Float.isNaN(overhangAt[ga][gb])) {
@@ -114,6 +124,7 @@ class SupportGeometry {
           }
 
           if (abs(topCoord - botCoord) < 0.001) continue;
+
           pillars.add(new float[]{ wca, wcb, botCoord, topCoord,
                                    cellA * PILLAR_RADIUS,
                                    cellB * PILLAR_RADIUS,
@@ -145,6 +156,10 @@ class SupportGeometry {
       float cx = worldCoord(0, axis, ca, cb, mid, wca, wcb);
       float cy = worldCoord(1, axis, ca, cb, mid, wca, wcb);
       float cz = worldCoord(2, axis, ca, cb, mid, wca, wcb);
+
+      float bx = (axis == 0) ? h       : (ca == 0 ? halfA*2 : (cb == 0 ? halfB*2 : 1));
+      float by = (axis == 1) ? h       : (ca == 1 ? halfA*2 : (cb == 1 ? halfB*2 : 1));
+      float bz = (axis == 2) ? h       : (ca == 2 ? halfA*2 : (cb == 2 ? halfB*2 : 1));
 
       float[] boxSize = new float[3];
       boxSize[axis] = h;
@@ -184,11 +199,13 @@ class SupportGeometry {
     boolean[][] grid = new boolean[GRID_RES][GRID_RES];
     float cellA = caSpan / GRID_RES;
     float cellB = cbSpan / GRID_RES;
+
     for (Triangle t : tris) {
       float s1 = getAxis(t.v1, sliceAxis);
       float s2 = getAxis(t.v2, sliceAxis);
       float s3 = getAxis(t.v3, sliceAxis);
       if (max(s1, max(s2, s3)) < sLo || min(s1, min(s2, s3)) > sHi) continue;
+
       PVector a2 = new PVector(getAxis(t.v1, ca), getAxis(t.v1, cb));
       PVector b2 = new PVector(getAxis(t.v2, ca), getAxis(t.v2, cb));
       PVector c2 = new PVector(getAxis(t.v3, ca), getAxis(t.v3, cb));
@@ -211,6 +228,7 @@ class SupportGeometry {
     int x1 = min(GRID_RES-1, (int)((max(a.x, max(b.x, c.x)) - caMin) / cellA));
     int z0 = max(0, (int)((min(a.y, min(b.y, c.y)) - cbMin) / cellB));
     int z1 = min(GRID_RES-1, (int)((max(a.y, max(b.y, c.y)) - cbMin) / cellB));
+
     for (int gx = x0; gx <= x1; gx++) {
       for (int gz = z0; gz <= z1; gz++) {
         float cx = caMin + (gx + 0.5) * cellA;

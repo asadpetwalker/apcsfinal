@@ -1,27 +1,25 @@
 class Triangle {
   PVector v1, v2, v3;
   Triangle(PVector a, PVector b, PVector c) {
-    v1 = a.copy();
-    v2 = b.copy();
-    v3 = c.copy();
+    v1 = a.copy(); v2 = b.copy(); v3 = c.copy();
   }
 }
 
 class OBJParser {
-  private ArrayList<PVector> verts = new ArrayList<PVector>();
-  private ArrayList<Triangle> tris = new ArrayList<Triangle>();
+  private ArrayList<PVector>  verts = new ArrayList<PVector>();
+  private ArrayList<Triangle> tris  = new ArrayList<Triangle>();
+
   private float[] bounds = { 1e18, -1e18, 1e18, -1e18, 1e18, -1e18 };
 
   void parse(String path) {
     verts.clear();
     tris.clear();
     bounds = new float[]{ 1e18, -1e18, 1e18, -1e18, 1e18, -1e18 };
-
     String[] lines = loadStrings(path);
     if (lines == null) {
+      println("OBJParser: could not open " + path);
       return;
     }
-
     for (String raw : lines) {
       String line = raw.trim();
       if (line.startsWith("v ")) {
@@ -30,17 +28,15 @@ class OBJParser {
         parseFace(line);
       }
     }
+    println("OBJParser: " + verts.size() + " verts, " + tris.size() + " triangles");
   }
 
-  ArrayList<Triangle> getTriangles() {
-    return tris;
-  }
+  ArrayList<Triangle> getTriangles() { return tris; }
 
-  float[] getBounds() {
-    return bounds;
-  }
+  float[] getBounds() { return bounds; }
 
   private void parseVertex(String line) {
+    // "v x y z [w]"
     String[] parts = splitTokens(line.substring(2));
     if (parts.length < 3) return;
 
@@ -66,12 +62,18 @@ class OBJParser {
     for (int i = 0; i < tokens.length; i++) {
       String t = tokens[i];
       int slash = t.indexOf('/');
-      if (slash != -1) t = t.substring(0, slash);
-      idx[i] = int(t) - 1;
+      idx[i] = int(slash < 0 ? t : t.substring(0, slash)) - 1;
     }
 
     for (int i = 1; i < idx.length - 1; i++) {
-      tris.add(new Triangle(verts.get(idx[0]), verts.get(idx[i]), verts.get(idx[i+1])));
+      int a = idx[0], b = idx[i], c = idx[i+1];
+      if (validIdx(a) && validIdx(b) && validIdx(c)) {
+        tris.add(new Triangle(verts.get(a), verts.get(b), verts.get(c)));
+      }
     }
+  }
+
+  private boolean validIdx(int i) {
+    return i >= 0 && i < verts.size();
   }
 }
