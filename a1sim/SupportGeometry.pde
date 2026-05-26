@@ -1,6 +1,5 @@
 class SupportGeometry {
 
-  // ── tuneable constants ────────────────────────────────────
   static final int   GRID_RES      = 60;
   static final float LAYER_HEIGHT  = 0.05;
   static final float OVERHANG_PAD  = 1;
@@ -19,7 +18,7 @@ class SupportGeometry {
     {0,  1},
     {0, -1},
     {2,  1},
-    {2, -1}
+    {2, -1} 
   };
 
   int orientIndex = 0;
@@ -73,9 +72,9 @@ class SupportGeometry {
     for (int li = 0; li <= numLayers; li++) {
       float t;
       if (dir == 1) {
-        t = (float) li / numLayers;
+        t = (float) li / numLayers;           
       } else {
-        t = 1.0 - (float) li / numLayers;
+        t = 1.0 - (float) li / numLayers;     
       }
 
       float sLo = sliceMin + t * sliceSpan;
@@ -157,10 +156,6 @@ class SupportGeometry {
       float cy = worldCoord(1, axis, ca, cb, mid, wca, wcb);
       float cz = worldCoord(2, axis, ca, cb, mid, wca, wcb);
 
-      float bx = (axis == 0) ? h       : (ca == 0 ? halfA*2 : (cb == 0 ? halfB*2 : 1));
-      float by = (axis == 1) ? h       : (ca == 1 ? halfA*2 : (cb == 1 ? halfB*2 : 1));
-      float bz = (axis == 2) ? h       : (ca == 2 ? halfA*2 : (cb == 2 ? halfB*2 : 1));
-
       float[] boxSize = new float[3];
       boxSize[axis] = h;
       boxSize[ca]   = halfA * 2;
@@ -173,6 +168,7 @@ class SupportGeometry {
     }
     strokeWeight(1);
   }
+
 
   private float axisMin(int axis) {
     if (axis == 0) return minX;

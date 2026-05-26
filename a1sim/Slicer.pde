@@ -4,7 +4,7 @@ class Slicer {
   float[] bounds;
   float layerHeight = 2.0;
   ArrayList<Layer> layers = new ArrayList<Layer>();
-  String infillPattern = "Lines"; // Default pattern
+  String infillPattern = "Lines";
 
   Slicer(ArrayList<Triangle> triangles, float[] b) {
     tris   = triangles;
@@ -95,16 +95,23 @@ class Slicer {
       // Möller–Trumbore intersection for ray (x,y,z) dir (0,1,0)
       PVector e1 = PVector.sub(v1, v0);
       PVector e2 = PVector.sub(v2, v0);
-      float hx =  e2.z, hy = 0, hz = -e2.x; 
+      // h = dir x e2, dir=(0,1,0)
+      float hx =  e2.z, hy = 0, hz = -e2.x; // cross((0,1,0), e2)
+      // actually cross(dir, e2): dir=(0,1,0)
+      // cross((0,1,0),(e2x,e2y,e2z)) = (1*e2z-0*e2y, 0*e2x-0*e2z, 0*e2y-1*e2x)
+      //                               = (e2z, 0, -e2x)  ✓
       float a2 = e1.x*hx + e1.y*hy + e1.z*hz;
       if (abs(a2) < 1e-9) continue;
       float f2 = 1.0 / a2;
       float sx = x - v0.x, sy = y - v0.y, sz = z - v0.z;
       float u2 = (sx*hx + sy*hy + sz*hz) * f2;
       if (u2 < 0 || u2 > 1) continue;
+      // q = s x e1
       float qx = sy*e1.z - sz*e1.y;
       float qy = sz*e1.x - sx*e1.z;
       float qz = sx*e1.y - sy*e1.x;
+      float v2f = (hy*qy + hz*qz + hx*qx) * f2; // dir dot q * f  (dir.x=0,dir.y=1,dir.z=0)
+      // dir dot q = qy
       float v2u = qy * f2;
       if (v2u < 0 || u2 + v2u > 1) continue;
       float tt = (e2.x*qx + e2.y*qy + e2.z*qz) * f2;
@@ -120,13 +127,14 @@ class Slicer {
     float minZ    = bounds[4], maxZ = bounds[5];
     float spacing = (bounds[3]-bounds[2]) * 0.04;
     int   li      = layers.indexOf(l);
-    
     if      (infillPattern.equals("Lines"))     scanLines(l, minX, maxX, minZ, maxZ, spacing, li);
     else if (infillPattern.equals("Grid"))      scanGrid(l, minX, maxX, minZ, maxZ, spacing);
     else if (infillPattern.equals("Triangles")) scanTriangles(l, minX, maxX, minZ, maxZ, spacing);
     else if (infillPattern.equals("Honeycomb")) scanHoneycomb(l, minX, maxX, minZ, maxZ, spacing);
   }
 
+  // Collect raw-seg X intersections at scanline Z, then validate each
+  // candidate segment midpoint with a 3D ray cast.
   private void scanlineX(Layer l, float z, float x0, float x1) {
     ArrayList<Float> xs = new ArrayList<Float>();
     for (PVector[] seg : l.rawSegs) {
