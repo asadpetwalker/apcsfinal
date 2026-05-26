@@ -6,6 +6,7 @@ class Triangle {
 }
 
 class OBJParser {
+
   private ArrayList<PVector>  verts = new ArrayList<PVector>();
   private ArrayList<Triangle> tris  = new ArrayList<Triangle>();
 
@@ -15,11 +16,13 @@ class OBJParser {
     verts.clear();
     tris.clear();
     bounds = new float[]{ 1e18, -1e18, 1e18, -1e18, 1e18, -1e18 };
+
     String[] lines = loadStrings(path);
     if (lines == null) {
       println("OBJParser: could not open " + path);
       return;
     }
+
     for (String raw : lines) {
       String line = raw.trim();
       if (line.startsWith("v ")) {
@@ -28,6 +31,7 @@ class OBJParser {
         parseFace(line);
       }
     }
+
     println("OBJParser: " + verts.size() + " verts, " + tris.size() + " triangles");
   }
 
@@ -36,7 +40,6 @@ class OBJParser {
   float[] getBounds() { return bounds; }
 
   private void parseVertex(String line) {
-    // "v x y z [w]"
     String[] parts = splitTokens(line.substring(2));
     if (parts.length < 3) return;
 
