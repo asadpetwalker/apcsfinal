@@ -56,62 +56,80 @@ class Slicer {
   private ArrayList<PVector[]> chainSegments(ArrayList<PVector[]> segs) {
     ArrayList<PVector[]> chains = new ArrayList<PVector[]>();
     if (segs.isEmpty()) return chains;
-    float span = max(bounds[1]-bounds[0], max(bounds[3]-bounds[2], bounds[5]-bounds[4]));
-    float eps  = span * 0.002;
+
     boolean[] used = new boolean[segs.size()];
+    float eps = 1e-4f;
+
     for (int i = 0; i < segs.size(); i++) {
       if (used[i]) continue;
+
       ArrayList<PVector> chain = new ArrayList<PVector>();
       chain.add(segs.get(i)[0].copy());
       chain.add(segs.get(i)[1].copy());
       used[i] = true;
+
       boolean grew = true;
       while (grew) {
         grew = false;
-        PVector tail = chain.get(chain.size()-1);
-        PVector head = chain.get(0);
+        PVector tail = chain.get(chain.size() - 1);
+
+        int bestIdx = -1;
+        boolean rev = false;
+        float minDist = eps;
+
         for (int j = 0; j < segs.size(); j++) {
           if (used[j]) continue;
-          PVector a = segs.get(j)[0], b = segs.get(j)[1];
-          if      (PVector.dist(tail, a) < eps) { chain.add(b.copy());   used[j]=true; grew=true; break; }
-          else if (PVector.dist(tail, b) < eps) { chain.add(a.copy());   used[j]=true; grew=true; break; }
-          else if (PVector.dist(head, a) < eps) { chain.add(0,b.copy()); used[j]=true; grew=true; break; }
-          else if (PVector.dist(head, b) < eps) { chain.add(0,a.copy()); used[j]=true; grew=true; break; }
+          PVector a = segs.get(j)[0];
+          PVector b = segs.get(j)[1];
+
+          float d0 = PVector.dist(tail, a);
+          if (d0 < minDist) {
+            minDist = d0;
+            bestIdx = j;
+            rev = false;
+          }
+
+          float d1 = PVector.dist(tail, b);
+          if (d1 < minDist) {
+            minDist = d1;
+            bestIdx = j;
+            rev = true;
+          }
+        }
+
+        if (bestIdx != -1) {
+          PVector[] match = segs.get(bestIdx);
+          chain.add(rev ? match[0].copy() : match[1].copy());
+          used[bestIdx] = true;
+          grew = true;
         }
       }
-      if (chain.size() >= 3) chains.add(chain.toArray(new PVector[0]));
+
+      if (chain.size() >= 3) {
+        chains.add(chain.toArray(new PVector[0]));
+      }
     }
     return chains;
   }
 
-  // Ray cast upward (+Y) from (x, y, z) through the full mesh.
-  // Odd number of hits = inside the solid.
   private boolean insideMesh(float x, float y, float z) {
     int hits = 0;
     for (Triangle t : tris) {
       PVector v0 = t.v1, v1 = t.v2, v2 = t.v3;
       float minTY = min(v0.y, min(v1.y, v2.y));
       if (minTY < y) continue;
-      // Möller–Trumbore intersection for ray (x,y,z) dir (0,1,0)
       PVector e1 = PVector.sub(v1, v0);
       PVector e2 = PVector.sub(v2, v0);
-      // h = dir x e2, dir=(0,1,0)
-      float hx =  e2.z, hy = 0, hz = -e2.x; // cross((0,1,0), e2)
-      // actually cross(dir, e2): dir=(0,1,0)
-      // cross((0,1,0),(e2x,e2y,e2z)) = (1*e2z-0*e2y, 0*e2x-0*e2z, 0*e2y-1*e2x)
-      //                               = (e2z, 0, -e2x)  ✓
+      float hx =  e2.z, hy = 0, hz = -e2.x;
       float a2 = e1.x*hx + e1.y*hy + e1.z*hz;
       if (abs(a2) < 1e-9) continue;
       float f2 = 1.0 / a2;
       float sx = x - v0.x, sy = y - v0.y, sz = z - v0.z;
       float u2 = (sx*hx + sy*hy + sz*hz) * f2;
       if (u2 < 0 || u2 > 1) continue;
-      // q = s x e1
       float qx = sy*e1.z - sz*e1.y;
       float qy = sz*e1.x - sx*e1.z;
       float qz = sx*e1.y - sy*e1.x;
-      float v2f = (hy*qy + hz*qz + hx*qx) * f2; // dir dot q * f  (dir.x=0,dir.y=1,dir.z=0)
-      // dir dot q = qy
       float v2u = qy * f2;
       if (v2u < 0 || u2 + v2u > 1) continue;
       float tt = (e2.x*qx + e2.y*qy + e2.z*qz) * f2;
@@ -133,8 +151,6 @@ class Slicer {
     else if (infillPattern.equals("Honeycomb")) scanHoneycomb(l, minX, maxX, minZ, maxZ, spacing);
   }
 
-  // Collect raw-seg X intersections at scanline Z, then validate each
-  // candidate segment midpoint with a 3D ray cast.
   private void scanlineX(Layer l, float z, float x0, float x1) {
     ArrayList<Float> xs = new ArrayList<Float>();
     for (PVector[] seg : l.rawSegs) {
@@ -195,7 +211,7 @@ class Slicer {
   }
 
   private void scanTriangles(Layer l, float x0, float x1, float z0, float z1, float sp) {
-    float h = sp * sqrt(3) / 2;
+    float h = sp * .866;
     for (float z = z0; z <= z1; z += h)  scanlineX(l, z, x0, x1);
     for (float x = x0; x <= x1; x += sp) scanlineZ(l, x, z0, z1);
   }
