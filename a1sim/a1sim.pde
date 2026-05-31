@@ -1,16 +1,16 @@
 final String OBJ_FILE = "statchoo.obj";
 
-OBJParser       parser;
+OBJParser parser;
 SupportGeometry supports;
-Slicer          slicer;
+Slicer slicer;
 
 ArrayList<Triangle> tris;
-ArrayList<Layer>    layers = new ArrayList<Layer>();
+ArrayList<Layer> layers = new ArrayList<Layer>();
 
 int currentLayer = 0;
 
 float camRotX = -0.5;
-float camRotY =  0.4;
+float camRotY = 0.4;
 float modelScale;
 PVector modelCenter;
 float[] bounds;
@@ -20,25 +20,25 @@ int infillIndex = 0;
 
 int SLIDER_X, SLIDER_TOP, SLIDER_H;
 int DROPDOWN_X, DROPDOWN_Y, DROPDOWN_W, DROPDOWN_H;
-boolean dropdownOpen   = false;
+boolean dropdownOpen = false;
 boolean draggingSlider = false;
 
 void setup() {
   size(1100, 760, P3D);
   smooth(4);
   
-  SLIDER_X    = width - 36;
-  SLIDER_TOP  = 80;
-  SLIDER_H    = height - 160;
+  SLIDER_X = width - 36;
+  SLIDER_TOP = 80;
+  SLIDER_H = height - 160;
   
-  DROPDOWN_X  = width - 170;
-  DROPDOWN_Y  = 20;
-  DROPDOWN_W  = 150;
-  DROPDOWN_H  = 28;
+  DROPDOWN_X = width - 170;
+  DROPDOWN_Y = 20;
+  DROPDOWN_W = 150;
+  DROPDOWN_H = 28;
   
   parser = new OBJParser();
   parser.parse(dataPath(OBJ_FILE));
-  tris   = parser.getTriangles();
+  tris = parser.getTriangles();
   bounds = parser.getBounds();
 
   if (tris.isEmpty()) { 
@@ -94,7 +94,7 @@ void drawBaseplate() {
   
   float x0 = minX - pad, x1 = maxX + pad;
   float z0 = minZ - pad, z1 = maxZ + pad;
-  float y  = minY;
+  float y = minY;
 
   fill(45, 45, 50);
   stroke(70, 70, 80); 
@@ -150,9 +150,8 @@ void drawHUD() {
   noStroke();
   fill(150); textSize(12);
   
-  text("Drag: orbit   Scroll: zoom   R: supports", 14, 22);
-  text("Layer: " + (currentLayer+1) + " / " + layers.size()
-     + "   Supports: " + supports.getOrientLabel(), 14, 40);
+  text("Drag: orbit           Scroll: zoom   X/Y/Z: rotate model", 14, 22);
+  text("Layer: " + (currentLayer+1) + " / " + layers.size(), 14, 40);
      
   drawSlider();
   drawDropdown();
@@ -260,7 +259,7 @@ boolean overSlider() {
 
 boolean overDropdownButton() {
   return mouseX >= DROPDOWN_X && mouseX <= DROPDOWN_X + DROPDOWN_W
-      && mouseY >= DROPDOWN_Y  && mouseY <= DROPDOWN_Y + DROPDOWN_H;
+      && mouseY >= DROPDOWN_Y && mouseY <= DROPDOWN_Y + DROPDOWN_H;
 }
 
 boolean overDropdownItems() {
@@ -270,9 +269,61 @@ boolean overDropdownItems() {
 }
 
 void keyPressed() {
-  if (key == 'r' || key == 'R') supports.nextOrientation();
+  if (key == 'x' || key == 'X') rotateMesh(0);
+  if (key == 'y' || key == 'Y') rotateMesh(1);
+  if (key == 'z' || key == 'Z') rotateMesh(2);
   if (keyCode == UP   && currentLayer < layers.size()-1) currentLayer++;
-  if (keyCode == DOWN && currentLayer > 0)               currentLayer--;
+  if (keyCode == DOWN && currentLayer > 0) currentLayer--;
+}
+
+void rotateMesh(int axis) {
+  for (Triangle t : tris) {
+    apply90Rot(t.v1, axis);
+    apply90Rot(t.v2, axis);
+    apply90Rot(t.v3, axis);
+  }
+  
+  bounds[0] = 1e18; bounds[1] = -1e18;
+  bounds[2] = 1e18; bounds[3] = -1e18;
+  bounds[4] = 1e18; bounds[5] = -1e18;
+  
+  for (Triangle t : tris) {
+    updateBounds(t.v1);
+    updateBounds(t.v2);
+    updateBounds(t.v3);
+  }
+  
+  modelCenter.x = (bounds[0] + bounds[1]) * 0.5;
+  modelCenter.y = (bounds[2] + bounds[3]) * 0.5;
+  modelCenter.z = (bounds[4] + bounds[5]) * 0.5;
+  
+  supports.orientIndex = 0; 
+  supports.generate();
+  
+  slicer.sliceAll();
+  layers = slicer.getLayers();
+  
+  currentLayer = min(currentLayer, layers.size() - 1);
+}
+
+void apply90Rot(PVector v, int axis) {
+  float tmp;
+  if (axis == 0) {
+    tmp = v.y; v.y = -v.z; v.z = tmp;
+  } else if (axis == 1) {
+    tmp = v.x; v.x = -v.z; v.z = tmp;
+  } else if (axis == 2) {
+    tmp = v.x; v.x = -v.y; v.y = tmp;
+  }
+}
+
+void updateBounds(PVector v) {
+  if (v.x < bounds[0]) bounds[0] = v.x;
+  if (v.x > bounds[1]) bounds[1] = v.x;
+  if (v.y < bounds[2]) bounds[2] = v.y;
+  if (v.y > bounds[3]) bounds[3] = v.y;
+  if (v.z < bounds[4]) bounds[4] = v.z;
+  if (v.z > bounds[5]) bounds[5] = v.z;
 }
 
 void mouseWheel(MouseEvent e) {
