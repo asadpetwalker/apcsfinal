@@ -34,7 +34,7 @@ class Slicer {
       PVector[] seg = intersectTriY(t, y);
       if (seg != null) segs.add(seg);
     }
-    l.rawSegs  = segs;
+    l.rawSegs = segs; // straights segs vs 
     l.contours = chainSegments(segs);
     return l;
   }
