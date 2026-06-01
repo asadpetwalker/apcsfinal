@@ -5,6 +5,17 @@ class Triangle {
   }
 }
 
+
+class Layer {
+float z;
+  ArrayList<PVector[]> contours= new ArrayList<PVector[]>();
+   ArrayList<PVector[]> supportPaths=new ArrayList<PVector[]>();
+ ArrayList<PVector[]> rawSegs = new ArrayList<PVector[]>(); // oop segs
+
+    Layer(float z) {this.z = z;}
+  }
+  
+  
 class OBJParser {
 
   private ArrayList<PVector>  verts = new ArrayList<PVector>();
